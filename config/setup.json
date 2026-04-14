@@ -1,0 +1,36 @@
+{
+  "version": "1.00",
+  "grid": {
+    "rows": 10,
+    "cols": 10,
+    "cell_size_px": 60
+  },
+  "rewards": {
+    "step": -1,
+    "goal": 10,
+    "trap": -100,
+    "wall_hit": -1,
+    "wind": -2
+  },
+  "agent": {
+    "alpha": 0.1,
+    "gamma": 0.9,
+    "epsilon_start": 1.0,
+    "epsilon_min": 0.01,
+    "epsilon_decay": 0.995,
+    "max_steps_per_episode": 200
+  },
+  "training": {
+    "default_episodes": 3000,
+    "convergence_threshold": 0.01,
+    "convergence_window": 20,
+    "save_results": true,
+    "results_dir": "results/"
+  },
+  "gui": {
+    "window_title": "Drone RL — Q-Table Navigator",
+    "stats_panel_width": 320,
+    "fps": 30,
+    "training_render_every_n": 10
+  }
+}
