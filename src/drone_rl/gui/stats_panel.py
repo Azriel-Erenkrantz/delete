@@ -31,31 +31,37 @@ class StatsPanel:
         self._stats = stats
         self._x, self._y = x, y
         self._w, self._h = width, height
-        self._font_large = pygame.font.SysFont("segoeui", 16, bold=True)
         self._font_small = pygame.font.SysFont("segoeui", 13)
         self._chart_cache: pygame.Surface | None = None
         self._last_ep = -1
 
     # ── Public ────────────────────────────────────────────────────────────────
 
-    def draw(self, episode: int, epsilon: float) -> None:
-        """Repaint the stats panel."""
+    def draw(self, episode: int, epsilon: float, training: bool) -> None:
+        """Repaint the stats panel (text + chart)."""
         panel = pygame.Surface((self._w, self._h))
         panel.fill(COLOR_PANEL_BG)
 
-        self._draw_text(panel, f"Episode: {episode}", 10, 10)
-        self._draw_text(panel, f"ε = {epsilon:.4f}", 10, 34)
+        status = "Training..." if training else "Idle"
+        self._draw_text(panel, f"Status: {status}", 10, 8)
+        self._draw_text(panel, f"Episode: {episode}", 10, 30)
+        self._draw_text(panel, f"ε = {epsilon:.4f}", 10, 52)
 
         latest = self._stats.latest()
         if latest:
             self._draw_text(
-                panel, f"Last reward: {latest.total_reward:.1f}", 10, 58
+                panel, f"Last reward: {latest.total_reward:.1f}", 10, 74
             )
-            self._draw_text(panel, f"Steps: {latest.steps}", 10, 80)
+            self._draw_text(panel, f"Steps: {latest.steps}", 10, 96)
 
         chart = self._get_chart()
         if chart:
-            panel.blit(chart, (0, 110))
+            panel.blit(chart, (0, 124))
+        else:
+            hint = self._font_small.render(
+                "Graph appears after training", True, (120, 120, 120)
+            )
+            panel.blit(hint, (10, 140))
 
         self._surface.blit(panel, (self._x, self._y))
 
@@ -76,7 +82,7 @@ class StatsPanel:
             return self._chart_cache
 
         rewards = self._stats.rewards
-        chart_h = self._h - 120
+        chart_h = max(100, self._h - 130)
         fig, ax = plt.subplots(figsize=(self._w / 100, chart_h / 100), dpi=100)
         fig.patch.set_facecolor("#1e1e1e")
         ax.set_facecolor("#1e1e1e")

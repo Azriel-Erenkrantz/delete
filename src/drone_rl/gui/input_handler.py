@@ -55,6 +55,8 @@ class InputHandler:
         buttons: list[Button],
         on_cell_click: Callable[[int, int], None],
         cell_size: int,
+        grid_rows: int,
+        grid_cols: int,
         grid_offset_x: int = 0,
         grid_offset_y: int = 0,
     ) -> None:
@@ -62,6 +64,8 @@ class InputHandler:
         self._buttons = buttons
         self._on_cell_click = on_cell_click
         self._cell_size = cell_size
+        self._grid_rows = grid_rows
+        self._grid_cols = grid_cols
         self._grid_ox = grid_offset_x
         self._grid_oy = grid_offset_y
 
@@ -96,4 +100,6 @@ class InputHandler:
         if x < 0 or y < 0:
             return
         col, row = x // self._cell_size, y // self._cell_size
+        if row >= self._grid_rows or col >= self._grid_cols:
+            return
         self._on_cell_click(row, col)

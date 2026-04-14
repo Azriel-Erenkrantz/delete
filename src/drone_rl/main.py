@@ -14,15 +14,20 @@ from drone_rl.gui.stats_panel import StatsPanel
 from drone_rl.sdk.sdk import DroneRLSDK
 from drone_rl.shared.config import ConfigManager
 
+# ── Button layout constants ───────────────────────────────────────────────────
+_BTN_W, _BTN_H, _BTN_GAP = 140, 34, 10
+
 
 def _make_buttons(
     sdk: DroneRLSDK,
     renderer: GridRenderer,
     panel_x: int,
 ) -> list[Button]:
-    """Create the five control buttons."""
-    bw, bh, bx, gap = 140, 36, panel_x + 10, 48
-    by = 220
+    """Create the five control buttons at the top of the stats panel."""
+    bx = panel_x + (320 - _BTN_W) // 2  # horizontally centred in panel
+
+    def _btn_rect(index: int) -> pygame.Rect:
+        return pygame.Rect(bx, 8 + index * (_BTN_H + _BTN_GAP), _BTN_W, _BTN_H)
 
     def train() -> None:
         if not sdk.is_training:
@@ -54,13 +59,33 @@ def _make_buttons(
         ("Save", save),
     ]
     return [
-        Button(
-            label=lbl,
-            rect=pygame.Rect(bx, by + i * gap, bw, bh),
-            callback=cb,
-        )
+        Button(label=lbl, rect=_btn_rect(i), callback=cb)
         for i, (lbl, cb) in enumerate(specs)
     ]
+
+
+def _setup_default_grid(sdk: DroneRLSDK, rows: int, cols: int) -> None:
+    """Place start, goal, and a handful of default obstacles."""
+    sdk.grid.set_cell(0, 0, CellType.START)
+    sdk.grid.set_cell(rows - 1, cols - 1, CellType.GOAL)
+
+    # Default buildings  (horizontal wall with a gap)
+    for c in range(1, cols - 1):
+        if c != 4:
+            sdk.grid.set_cell(3, c, CellType.BUILDING)
+
+    # A second wall further down
+    for c in range(1, cols - 2):
+        if c != 7:
+            sdk.grid.set_cell(6, c, CellType.BUILDING)
+
+    # A couple of traps
+    sdk.grid.set_cell(2, 7, CellType.TRAP)
+    sdk.grid.set_cell(7, 2, CellType.TRAP)
+
+    # Two wind cells
+    sdk.grid.set_cell(1, 5, CellType.WIND)
+    sdk.grid.set_cell(5, 8, CellType.WIND)
 
 
 def main() -> None:
@@ -75,33 +100,41 @@ def main() -> None:
     cols: int = cfg.grid["cols"]
     panel_w: int = gui_cfg["stats_panel_width"]
     fps: int = gui_cfg["fps"]
-    render_every: int = gui_cfg["training_render_every_n"]
 
     grid_w = cols * cell_size
     grid_h = rows * cell_size
     win_w = grid_w + panel_w
-    win_h = max(grid_h, 500)
+    win_h = max(grid_h, 600)
+
+    # Buttons occupy the top portion of the panel; stats+chart go below
+    buttons_bottom = 8 + 5 * (_BTN_H + _BTN_GAP)   # ≈ 230 px
+    stats_y = buttons_bottom + 4
 
     screen = pygame.display.set_mode((win_w, win_h))
     pygame.display.set_caption(gui_cfg["window_title"])
 
+    _setup_default_grid(sdk, rows, cols)
+    sdk.grid.reset()
+
     renderer = GridRenderer(screen, sdk.grid, cell_size)
-    panel = StatsPanel(screen, sdk.stats, grid_w, 0, panel_w, win_h)
+    panel = StatsPanel(
+        screen, sdk.stats,
+        x=grid_w, y=stats_y,
+        width=panel_w, height=win_h - stats_y,
+    )
     buttons = _make_buttons(sdk, renderer, grid_w)
     handler = InputHandler(
         buttons=buttons,
         on_cell_click=sdk.cycle_cell,
         cell_size=cell_size,
+        grid_rows=rows,
+        grid_cols=cols,
     )
 
     font = pygame.font.SysFont("segoeui", 14)
     clock = pygame.time.Clock()
     episode = 0
     running = True
-
-    # Set default start/goal cells
-    sdk.grid.set_cell(0, 0, CellType.START)
-    sdk.grid.set_cell(rows - 1, cols - 1, CellType.GOAL)
 
     while running:
         running = handler.handle_events()
@@ -110,13 +143,12 @@ def main() -> None:
         if latest:
             episode = latest.episode
 
-        if sdk.is_training and episode % render_every == 0 or not sdk.is_training:
-            renderer.draw()
+        # Always render the grid so the drone animates live during training
+        renderer.draw()
 
-        # Panel background
+        # Panel background strip
         pygame.draw.rect(screen, COLOR_PANEL_BG, (grid_w, 0, panel_w, win_h))
-        epsilon = sdk.agent.epsilon
-        panel.draw(episode, epsilon)
+        panel.draw(episode, sdk.agent.epsilon, sdk.is_training)
         handler.draw_buttons(screen, font)
 
         pygame.display.flip()
