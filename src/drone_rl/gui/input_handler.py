@@ -7,7 +7,12 @@ from dataclasses import dataclass, field
 
 import pygame
 
-from drone_rl.constants import COLOR_BUTTON, COLOR_BUTTON_HOVER, COLOR_TEXT
+from drone_rl.constants import (
+    COLOR_ACCENT,
+    COLOR_BUTTON,
+    COLOR_BUTTON_HOVER,
+    COLOR_TEXT,
+)
 
 
 @dataclass
@@ -18,22 +23,25 @@ class Button:
     rect: pygame.Rect
     callback: Callable[[], None]
     enabled: bool = True
+    is_active: bool = False
     _hovered: bool = field(default=False, repr=False)
 
     def draw(self, surface: pygame.Surface, font: pygame.font.Font) -> None:
         """Render button onto *surface*."""
-        color = COLOR_BUTTON_HOVER if self._hovered else COLOR_BUTTON
+        if self.is_active:
+            color = COLOR_ACCENT
+        elif self._hovered and self.enabled:
+            color = COLOR_BUTTON_HOVER
+        else:
+            color = COLOR_BUTTON
         if not self.enabled:
-            color = (100, 100, 100)
+            color = (60, 62, 70)
         pygame.draw.rect(surface, color, self.rect, border_radius=6)
         text = font.render(self.label, True, COLOR_TEXT)
-        surface.blit(
-            text,
-            (
-                self.rect.centerx - text.get_width() // 2,
-                self.rect.centery - text.get_height() // 2,
-            ),
-        )
+        surface.blit(text, (
+            self.rect.centerx - text.get_width() // 2,
+            self.rect.centery - text.get_height() // 2,
+        ))
 
     def handle_motion(self, pos: tuple[int, int]) -> None:
         """Update hover state."""
@@ -48,7 +56,7 @@ class Button:
 
 
 class InputHandler:
-    """Translate pygame events into SDK calls."""
+    """Translate pygame events into button/palette/grid callbacks."""
 
     def __init__(
         self,
@@ -59,8 +67,10 @@ class InputHandler:
         grid_cols: int,
         grid_offset_x: int = 0,
         grid_offset_y: int = 0,
+        on_palette_click: Callable[[tuple[int, int]], bool] | None = None,
+        on_hover_cell: Callable[[tuple[int, int] | None], None] | None = None,
     ) -> None:
-        """Initialise with button list and cell-click callback."""
+        """Initialise with button list, grid callback, and optional palette/hover hooks."""
         self._buttons = buttons
         self._on_cell_click = on_cell_click
         self._cell_size = cell_size
@@ -68,6 +78,8 @@ class InputHandler:
         self._grid_cols = grid_cols
         self._grid_ox = grid_offset_x
         self._grid_oy = grid_offset_y
+        self._on_palette_click = on_palette_click
+        self._on_hover_cell = on_hover_cell
 
     def handle_events(self) -> bool:
         """Process all pending pygame events; return False to quit."""
@@ -79,27 +91,30 @@ class InputHandler:
             if event.type == pygame.MOUSEMOTION:
                 for btn in self._buttons:
                     btn.handle_motion(event.pos)
+                if self._on_hover_cell:
+                    self._on_hover_cell(self._cell_at(event.pos))
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                clicked_button = any(
-                    btn.handle_click(event.pos) for btn in self._buttons
-                )
-                if not clicked_button:
-                    self._handle_grid_click(event.pos)
+                if any(btn.handle_click(event.pos) for btn in self._buttons):
+                    continue
+                if self._on_palette_click and self._on_palette_click(event.pos):
+                    continue
+                cell = self._cell_at(event.pos)
+                if cell is not None:
+                    self._on_cell_click(*cell)
         return True
 
-    def draw_buttons(
-        self, surface: pygame.Surface, font: pygame.font.Font
-    ) -> None:
+    def draw_buttons(self, surface: pygame.Surface,
+                     font: pygame.font.Font) -> None:
         """Draw all buttons onto *surface*."""
         for btn in self._buttons:
             btn.draw(surface, font)
 
-    def _handle_grid_click(self, pos: tuple[int, int]) -> None:
-        """Convert pixel position to grid cell and fire callback."""
+    def _cell_at(self, pos: tuple[int, int]) -> tuple[int, int] | None:
+        """Translate a pixel position to (row, col) or None if out of bounds."""
         x, y = pos[0] - self._grid_ox, pos[1] - self._grid_oy
         if x < 0 or y < 0:
-            return
+            return None
         col, row = x // self._cell_size, y // self._cell_size
         if row >= self._grid_rows or col >= self._grid_cols:
-            return
-        self._on_cell_click(row, col)
+            return None
+        return (row, col)

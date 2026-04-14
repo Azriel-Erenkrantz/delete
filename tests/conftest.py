@@ -82,6 +82,7 @@ def config_file(tmp_path: Path) -> Path:
         "gui": {
             "window_title": "Test", "stats_panel_width": 300,
             "fps": 30, "training_render_every_n": 10,
+            "default_step_delay_ms": 0,
         },
     }
     p = tmp_path / "setup.json"

@@ -7,7 +7,6 @@ ACTION_LEFT = 2
 ACTION_RIGHT = 3
 NUM_ACTIONS = 4
 
-# Row/col deltas indexed by action
 ACTION_DELTAS: dict[int, tuple[int, int]] = {
     ACTION_UP: (-1, 0),
     ACTION_DOWN: (1, 0),
@@ -16,31 +15,51 @@ ACTION_DELTAS: dict[int, tuple[int, int]] = {
 }
 
 ACTION_NAMES: dict[int, str] = {
-    ACTION_UP: "UP",
-    ACTION_DOWN: "DOWN",
-    ACTION_LEFT: "LEFT",
-    ACTION_RIGHT: "RIGHT",
+    ACTION_UP: "UP", ACTION_DOWN: "DOWN",
+    ACTION_LEFT: "LEFT", ACTION_RIGHT: "RIGHT",
 }
 
-# ── GUI colours (R, G, B) ────────────────────────────────────────────────────
-COLOR_EMPTY = (255, 255, 255)
-COLOR_START = (50, 205, 50)       # lime green
-COLOR_GOAL = (255, 215, 0)        # gold
-COLOR_BUILDING = (128, 128, 128)  # gray
-COLOR_TRAP = (220, 50, 50)        # red
-COLOR_WIND = (173, 216, 230)      # light blue
-COLOR_DRONE = (30, 100, 200)      # blue
-COLOR_PATH = (255, 165, 0)        # orange
-COLOR_GRID_LINE = (200, 200, 200)
-COLOR_BACKGROUND = (240, 240, 240)
-COLOR_PANEL_BG = (30, 30, 30)
-COLOR_TEXT = (255, 255, 255)
-COLOR_TEXT_DARK = (20, 20, 20)
-COLOR_BUTTON = (70, 130, 180)
-COLOR_BUTTON_HOVER = (100, 160, 210)
-COLOR_BUTTON_ACTIVE = (50, 100, 150)
+# ── GUI palette ──────────────────────────────────────────────────────────────
+# Grid area
+COLOR_BACKGROUND = (245, 247, 250)
+COLOR_GRID_LINE = (215, 220, 228)
 
-# ── Cell type string keys (used in config / serialisation) ───────────────────
+# Cell colors (Material-inspired, softer)
+COLOR_EMPTY = (255, 255, 255)
+COLOR_START = (76, 175, 80)        # green 500
+COLOR_GOAL = (255, 193, 7)         # amber 500
+COLOR_BUILDING = (96, 125, 139)    # blue-grey 500
+COLOR_TRAP = (239, 83, 80)         # red 400
+COLOR_WIND = (129, 212, 250)       # light blue 300
+
+# Drone + overlays
+COLOR_DRONE = (33, 150, 243)       # blue 500
+COLOR_DRONE_RING = (13, 71, 161)   # darker blue outline
+COLOR_TRAIL = (100, 181, 246)      # light blue 300
+COLOR_PATH = (255, 152, 0)         # orange 500
+COLOR_HOVER = (33, 150, 243)       # accent for hover preview (alpha blended)
+
+# Panel
+COLOR_PANEL_BG = (26, 29, 36)
+COLOR_PANEL_SECTION = (37, 41, 51)
+COLOR_PANEL_DIVIDER = (52, 57, 68)
+
+# Text
+COLOR_TEXT = (235, 238, 245)
+COLOR_TEXT_MUTED = (150, 158, 172)
+COLOR_TEXT_DARK = (20, 22, 30)
+COLOR_TITLE = (255, 255, 255)
+
+# Buttons
+COLOR_BUTTON = (55, 60, 72)
+COLOR_BUTTON_HOVER = (72, 78, 94)
+COLOR_BUTTON_ACTIVE = (33, 150, 243)
+COLOR_BUTTON_DISABLED = (50, 52, 60)
+COLOR_ACCENT = (33, 150, 243)
+COLOR_SUCCESS = (76, 175, 80)
+COLOR_DANGER = (239, 83, 80)
+
+# ── Cell type string keys ────────────────────────────────────────────────────
 CELL_EMPTY = "empty"
 CELL_START = "start"
 CELL_GOAL = "goal"

@@ -29,8 +29,9 @@
   },
   "gui": {
     "window_title": "Drone RL — Q-Table Navigator",
-    "stats_panel_width": 320,
+    "stats_panel_width": 400,
     "fps": 30,
-    "training_render_every_n": 10
+    "training_render_every_n": 10,
+    "default_step_delay_ms": 60
   }
 }

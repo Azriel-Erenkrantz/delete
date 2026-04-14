@@ -23,6 +23,7 @@ class Trainer:
         convergence_threshold: float = 0.01,
         convergence_window: int = 20,
         on_episode_end: Callable[[int], None] | None = None,
+        step_delay_s: float = 0.0,
     ) -> None:
         """Wire up dependencies; do not start training yet."""
         self._grid = grid
@@ -37,6 +38,7 @@ class Trainer:
         self._lock = threading.Lock()
         self.converged = False
         self.running = False
+        self.step_delay_s = step_delay_s  # mutable: live speed control
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -108,5 +110,8 @@ class Trainer:
             delta = self._agent.learn(flat, action, reward, next_flat, done)
             max_delta = max(max_delta, delta)
             state = self._grid.state
+
+            if self.step_delay_s > 0 and self._stop_event.wait(self.step_delay_s):
+                break
 
         return max_delta
